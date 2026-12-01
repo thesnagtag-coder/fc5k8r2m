@@ -205,6 +205,11 @@ dialog::backdrop{background:rgba(19,24,38,.45)}
 .tabmark:before{width:38px;height:9px;border-radius:7px 7px 0 0}.tabmark:after{border-radius:0 0 7px 7px;top:8px;height:22px}
 
 /* Print binder */
+.item.is-folded>.grid{display:none}.item.is-folded .ihead{margin-bottom:0}
+.ihead .ittl{min-width:0;overflow-wrap:anywhere;font-weight:600}.ihead .ibtns{display:flex;gap:4px;flex-shrink:0}
+.fold{border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer;font-size:.85rem;padding:6px 10px;border-radius:8px;min-height:34px}
+.foldbar{display:flex;justify-content:flex-end;gap:6px;margin:0 0 8px}
+@media print{.fold,.foldbar{display:none!important}.item.is-folded>.grid{display:grid!important}}
 @media print{
   body{background:#fff;color:#111;font-size:11pt}
   .top,.wrap,.toast,dialog,.skip{display:none!important}
@@ -781,7 +786,8 @@ function groupHTML(g){
     h+='<div class="items">';
     if(!arr.length)h+='<p class="empty">Nothing added yet.</p>';
     arr.forEach(function(r,i){
-      h+='<div class="item"><div class="ihead"><span>'+esc(g.lab)+' '+(i+1)+'</span><button class="rm" data-rm="'+g.key+'" data-i="'+i+'" aria-label="Remove '+esc(g.lab)+' '+(i+1)+'">Remove</button></div><div class="grid">'+
+      var fsum="";g.fields.some(function(f){var v=String(r[f.k]||"").trim();if(v&&f.k!=="last4"){fsum=v.length>40?v.slice(0,40)+"...":v;return true;}return false;});
+      h+='<div class="item" data-fk="'+g.key+':'+i+'"><div class="ihead"><span class="ittl">'+esc(g.lab)+' '+(i+1)+(fsum?' - '+esc(fsum):'')+'</span><span class="ibtns"><button type="button" class="fold" data-fold="1" aria-expanded="true">Hide</button><button class="rm" data-rm="'+g.key+'" data-i="'+i+'" aria-label="Remove '+esc(g.lab)+' '+(i+1)+'">Remove</button></span></div><div class="grid">'+
       g.fields.map(function(f){return fieldHTML(f,r[f.k]||"","l_"+g.key+"_"+i+"_"+f.k,'data-l="'+g.key+'" data-i="'+i+'" data-k="'+f.k+'"');}).join("")+'</div></div>';
     });
     h+='</div><button class="btn add" data-add="'+g.key+'">+ '+esc(g.add)+'</button>';
@@ -1148,6 +1154,26 @@ cur=(st.meta.last&&S.some(function(s){return s.id===st.meta.last;}))?st.meta.las
 buildNav();render();
 window.addEventListener("beforeprint",function(){if(!$("printArea").innerHTML){$("printArea").innerHTML=buildPrint("all");groupPrint();}});
 window.addEventListener("afterprint",function(){$("printArea").innerHTML="";});
+
+/* Open / Hide for long lists: 4 or more entries start hidden */
+var FR_FOLD={},FR_NEW="";
+function frFoldSet(it,f,auto){it.classList.toggle("is-folded",f);var b=it.querySelector(".fold");if(b){b.textContent=f?"Open":"Hide";b.setAttribute("aria-expanded",f?"false":"true");}if(!auto)FR_FOLD[it.getAttribute("data-fk")]=f;}
+function frFold(){
+  document.querySelectorAll(".items").forEach(function(box){
+    var its=box.querySelectorAll(":scope>.item"),long=its.length>=4,bar=box.querySelector(":scope>.foldbar");
+    if(long&&!bar){bar=document.createElement("div");bar.className="foldbar";bar.innerHTML='<button type="button" class="fold" data-foldall="0">Open all</button><button type="button" class="fold" data-foldall="1">Hide all</button>';box.insertBefore(bar,box.firstChild);}
+    its.forEach(function(it){var k=it.getAttribute("data-fk");frFoldSet(it,(k in FR_FOLD)?FR_FOLD[k]:(k===FR_NEW?false:long),true);});
+  });
+}
+document.addEventListener("click",function(e){
+  var t=e.target.closest("button");
+  if(t&&t.dataset.add){FR_NEW=t.dataset.add+":"+((st.l[t.dataset.add]||[]).length);return;}
+  if(t&&t.dataset.rm){var k=t.dataset.rm;Object.keys(FR_FOLD).forEach(function(x){if(x.indexOf(k+":")===0)delete FR_FOLD[x];});return;}
+  if(t&&t.dataset.foldall){var f=t.dataset.foldall==="1";t.closest(".items").querySelectorAll(":scope>.item").forEach(function(it){frFoldSet(it,f);});e.stopPropagation();return;}
+  if(t&&t.dataset.fold){var it=t.closest(".item");frFoldSet(it,!it.classList.contains("is-folded"));e.stopPropagation();return;}
+  if(!t){var h=e.target.closest(".ihead");if(h){var it2=h.closest(".item");frFoldSet(it2,!it2.classList.contains("is-folded"));}}
+},true);
+(function(){var _r=render;render=function(){var x=_r.apply(this,arguments);try{frFold();}catch(err){}return x;};try{frFold();}catch(err){}})();
 })();
 </script>
 <script>if("serviceWorker" in navigator&&window.isSecureContext&&/^https?:$/.test(location.protocol)&&!document.getElementById("filledData")){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>
