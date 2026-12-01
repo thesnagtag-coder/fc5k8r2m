@@ -1,0 +1,32 @@
+{
+ "name": "Family Ready Complete",
+ "short_name": "FR Complete",
+ "description": "The whole family plan in one file: who to call, health, papers, money, digital life, where everything is kept and home safety",
+ "id": "/fc5k8r2m/",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#F5F6F9",
+ "theme_color": "#1F2F4D",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
